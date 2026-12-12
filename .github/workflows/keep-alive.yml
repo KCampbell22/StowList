@@ -1,12 +1,19 @@
 # Keeps the StowList Supabase project from pausing on the Free plan.
 # Runs a tiny read query once a day. RLS means the anon key gets back an
 # empty list, but the query still runs on the database, which is what counts.
+#
+# On the 1st of each month (and on manual runs) it also appends a line to
+# keep-alive.log and commits it. That repo activity stops GitHub from
+# disabling this schedule after 60 days without commits.
 name: Supabase keep-alive
 
 on:
   schedule:
     - cron: "17 14 * * *" # daily at 14:17 UTC (~8:17am Central)
   workflow_dispatch: # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
 
 jobs:
   ping:
@@ -21,3 +28,23 @@ jobs:
             -H "apikey: $SUPABASE_ANON_KEY"
           echo
           echo "Ping OK"
+
+      - name: Check whether to log
+        id: when
+        run: |
+          if [ "$(date -u +%d)" = "01" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "log=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.when.outputs.log == 'true'
+
+      - name: Append to log and commit
+        if: steps.when.outputs.log == 'true'
+        run: |
+          echo "$(date -u '+%Y-%m-%d %H:%M UTC') ping ok (${{ github.event_name }})" >> keep-alive.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add keep-alive.log
+          git commit -m "chore: keep-alive log [skip ci]"
+          git push
