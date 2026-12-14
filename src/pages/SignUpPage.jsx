@@ -33,8 +33,8 @@ export default function SignUpPage() {
       <AuthForm
         mode="signup"
         submitLabel="Create account"
-        onSubmit={async (email, password, name) => {
-          const { needsConfirmation } = await signUp(email, password, name);
+        onSubmit={async (email, password, names) => {
+          const { needsConfirmation } = await signUp(email, password, names);
           if (needsConfirmation) setNeedsConfirmation(true);
           else navigate(from, { replace: true });
         }}
