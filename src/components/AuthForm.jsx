@@ -10,11 +10,13 @@ export const MIN_PASSWORD = 6; // Supabase's default minimum
  *   <AuthForm mode="signin" submitLabel="Sign in" onSubmit={async (email, password) => {...}} />
  *   <AuthForm mode="signup" submitLabel="Create account" onSubmit={...} />
  *
- * mode="signup" adds a "Confirm password" field and checks the minimum length.
+ * mode="signup" adds a required "Name" field and a "Confirm password" field, and
+ * checks the minimum length. Sign-up calls onSubmit(email, password, name).
  * onSubmit may throw; the message is shown and what the user typed is kept.
  */
 export default function AuthForm({ mode, submitLabel, onSubmit }) {
   const isSignUp = mode === "signup";
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -24,6 +26,7 @@ export default function AuthForm({ mode, submitLabel, onSubmit }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (isSignUp && !name.trim()) return setError("Enter your name.");
     if (!EMAIL_FORMAT.test(email.trim())) return setError("Enter a valid email address.");
     if (!password) return setError("Enter your password.");
     if (isSignUp && password.length < MIN_PASSWORD) return setError(`Password must be at least ${MIN_PASSWORD} characters.`);
@@ -32,7 +35,7 @@ export default function AuthForm({ mode, submitLabel, onSubmit }) {
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(email, password);
+      await onSubmit(email, password, name.trim());
     } catch (e) {
       setError(e);
       setSubmitting(false);
@@ -44,6 +47,20 @@ export default function AuthForm({ mode, submitLabel, onSubmit }) {
 
   return (
     <form className="card auth-form" onSubmit={handleSubmit} noValidate>
+      {isSignUp && (
+        <div className="field">
+          <label htmlFor="auth-name">Name</label>
+          <input
+            id="auth-name"
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
+      )}
+
       <div className="field">
         <label htmlFor="auth-email">Email</label>
         <input

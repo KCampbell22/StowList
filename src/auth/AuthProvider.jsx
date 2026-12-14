@@ -32,8 +32,13 @@ export function AuthProvider({ children }) {
    * demo), the new user is signed in straight away.
    * Returns { needsConfirmation: true } if Supabase is still set to confirm emails.
    */
-  async function signUp(email, password) {
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+  async function signUp(email, password, name) {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      // Saved as user metadata; the on_auth_user_created trigger copies it to profiles.full_name
+      options: { data: { full_name: name.trim() } },
+    });
     if (error) throw new Error(friendlyMessage(error));
     return { needsConfirmation: !data.session };
   }
